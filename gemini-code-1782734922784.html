@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laman Utama - Teachable Machine Model</title>
+    <!-- Open Sans Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* DESIGN TOKENS & FOUNDATIONS */
+        :root {
+            --font-primary: 'Open Sans', sans-serif;
+            --font-size-base: 12px;
+            --font-size-sm: 12px;
+            --font-size-md: 12.8px;
+            --font-size-lg: 14px;
+            --font-size-xl: 14.4px;
+            --font-size-2xl: 16px;
+            --font-size-3xl: 18px;
+            --font-size-4xl: 20px;
+            
+            --color-text-primary: #333333;
+            --color-text-secondary: #ffffff;
+            --color-text-tertiary: #747a85;
+            --color-text-inverse: #555555;
+            --color-surface-base: #000000;
+            --color-surface-muted: #c0c0c0;
+            --color-surface-raised: #0181ee;
+            --color-surface-strong: #efefef;
+            
+            --radius-xs: 4px;
+            --radius-sm: 10px;
+            
+            --shadow-1: rgba(0, 0, 0, 0.1) 0px 2px 4px 0px;
+            
+            --motion-fast: 200ms;
+            --motion-normal: 600ms;
+        }
+
+        /* RESET & BASE STYLES */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-primary);
+            font-size: var(--font-size-base);
+            line-height: 19.2px;
+            font-weight: 400;
+            color: var(--color-text-primary);
+            background-color: var(--color-surface-strong);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        /* CONTAINER CARD */
+        .app-card {
+            background-color: var(--color-text-secondary);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-1);
+            width: 100%;
+            max-width: 480px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .app-header {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .app-title {
+            font-size: var(--font-size-3xl);
+            font-weight: 700;
+            color: var(--color-surface-base);
+            margin-bottom: 4px;
+        }
+
+        .app-subtitle {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-tertiary);
+        }
+
+        /* CAMERA INTERFACE (PRIMARY FOCUS) */
+        .camera-view-wrapper {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background-color: var(--color-surface-base);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid transparent;
+            transition: border-color var(--motion-fast) ease;
+        }
+
+        /* Active streaming state border decoration */
+        .camera-view-wrapper.streaming {
+            border-color: var(--color-surface-raised);
+        }
+
+        #webcam-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #webcam-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover;
+        }
+
+        /* Placeholder overlay before stream starts */
+        .camera-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: var(--color-text-secondary);
+            gap: 10px;
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #111 0%, #000 100%);
+            z-index: 2;
+            transition: opacity var(--motion-fast) ease;
+        }
+
+        .camera-placeholder.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .camera-icon {
+            width: 48px;
+            height: 48px;
+            fill: currentColor;
+            opacity: 0.6;
+        }
+
+        /* BUTTON ACCORDING TO GUIDELINES */
+        .btn-primary {
+            font-family: var(--font-primary);
+            font-size: var(--font-size-lg);
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            background-color: var(--color-surface-raised);
+            border: none;
+            border-radius: var(--radius-xs);
+            padding: 12px 24px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color var(--motion-fast) ease, transform var(--motion-fast) ease;
+            box-shadow: var(--shadow-1);
+        }
+
+        .btn-primary:hover {
+            background-color: #006ecb;
+        }
+
+        .btn-primary:focus-visible {
+            outline: 3px solid var(--color-surface-base);
+            outline-offset: 2px;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary:disabled {
+            background-color: var(--color-surface-muted);
+            color: var(--color-text-inverse);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* PREDICTION LABELS CONTAINER */
+        #label-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        /* Tokenized, Structured Bar UI Row */
+        .prediction-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .prediction-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: var(--font-size-md);
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+
+        .progress-bar-track {
+            width: 100%;
+            height: 8px;
+            background-color: var(--color-surface-strong);
+            border-radius: var(--radius-xs);
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--color-surface-raised);
+            border-radius: var(--radius-xs);
+            transition: width var(--motion-fast) linear;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="app-card" role="main">
+        <header class="app-header">
+            <h1 class="app-title">Teachable Machine Image Model</h1>
+            <p class="app-subtitle">Laman Utama Storefront Vision Assistant</p>
+        </header>
+
+        <!-- Primary Focus: Camera Frame -->
+        <section class="camera-view-wrapper" id="camera-wrapper" aria-live="polite">
+            <div class="camera-placeholder" id="placeholder">
+                <svg class="camera-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
+                </svg>
+                <p style="font-size: var(--font-size-lg); font-weight: 600;">Kamera Sedia Dilancarkan</p>
+                <p style="font-size: var(--font-size-xs); color: var(--color-surface-muted);">Sila klik butang di bawah untuk memulakan penstriman.</p>
+            </div>
+            <div id="webcam-container"></div>
+        </section>
+
+        <!-- Dynamic Output Container -->
+        <section id="label-container" aria-label="Hasil Analisis Klasifikasi"></section>
+
+        <!-- Interactive Action Button Trigger -->
+        <footer>
+            <button type="button" class="btn-primary" id="start-btn" onclick="init()">
+                Mula Penstriman
+            </button>
+        </footer>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    
+    <script type="text/javascript">
+        const URL = "https://teachablemachine.withgoogle.com/models/qU9-gox6B/";
+        let model, webcam, labelContainer, maxPredictions;
+
+        async function init() {
+            const btn = document.getElementById("start-btn");
+            btn.disabled = true;
+            btn.innerText = "Memuatkan Model...";
+
+            try {
+                const modelURL = URL + "model.json";
+                const metadataURL = URL + "metadata.json";
+
+                model = await tmImage.load(modelURL, metadataURL);
+                maxPredictions = model.getTotalClasses();
+
+                // Optimized 1:1 Aspect ratio matching wrapper shape
+                const flip = true; 
+                webcam = new tmImage.Webcam(400, 400, flip); 
+                
+                await webcam.setup(); 
+                await webcam.play();
+                
+                // Toggle placeholder states cleanly
+                document.getElementById("placeholder").classList.add("hidden");
+                document.getElementById("camera-wrapper").classList.add("streaming");
+                
+                window.requestAnimationFrame(loop);
+
+                document.getElementById("webcam-container").appendChild(webcam.canvas);
+                labelContainer = document.getElementById("label-container");
+                labelContainer.innerHTML = ""; // Clear existing layout contents safely
+
+                // Generate semantic progress row patterns for accessibility layouts
+                for (let i = 0; i < maxPredictions; i++) {
+                    const row = document.createElement("div");
+                    row.className = "prediction-row";
+                    
+                    row.innerHTML = `
+                        <div class="prediction-info">
+                            <span class="class-label">--</span>
+                            <span class="class-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar-track">
+                            <div class="progress-bar-fill"></div>
+                        </div>
+                    `;
+                    labelContainer.appendChild(row);
+                }
+                btn.style.display = "none"; // Hide start safely once pipeline active
+            } catch (err) {
+                console.error("Initialization Failed:", err);
+                btn.disabled = false;
+                btn.innerText = "Cuba Semula";
+                alert("Gagal mengakses kamera atau model. Pastikan keizinan perkakasan dibenarkan.");
+            }
+        }
+
+        async function loop() {
+            webcam.update();
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            const rows = labelContainer.getElementsByClassName("prediction-row");
+            
+            for (let i = 0; i < maxPredictions; i++) {
+                if(!rows[i]) continue;
+                
+                const className = prediction[i].className;
+                const probability = prediction[i].probability;
+                const percentageString = (probability * 100).toFixed(0) + "%";
+                
+                // Target structured children nodes efficiently without heavy redraw allocations
+                rows[i].querySelector(".class-label").innerText = className;
+                rows[i].querySelector(".class-percentage").innerText = percentageString;
+                rows[i].querySelector(".progress-bar-fill").style.width = percentageString;
+            }
+        }
+    </script>
+</body>
+</html>
